@@ -214,7 +214,7 @@ func ExportSensorPasteur1ToExcel(c *gin.Context) {
 		{"Y", "BT1AM", 10},
 		{"Z", "VDAM", 10},
 		{"AA", "PCV1", 10},
-		{"AB", "Time Divert (s)", 15},
+		{"AB", "Valve Divert", 14},
 	}
 
 	for _, h := range headers {
@@ -239,6 +239,11 @@ func ExportSensorPasteur1ToExcel(c *gin.Context) {
 		statusDivert := "Normal"
 		if isDivert {
 			statusDivert = "DIVERT"
+		}
+
+		valveDivert := "OFF"
+		if s.TimeDivert >= 1 {
+			valveDivert = "ON"
 		}
 
 		rowData := []interface{}{
@@ -269,7 +274,7 @@ func ExportSensorPasteur1ToExcel(c *gin.Context) {
 			s.BT1AM,
 			s.VDAM,
 			s.PCV1,
-			s.TimeDivert,
+			valveDivert,
 		}
 
 		cols := []string{
@@ -495,6 +500,7 @@ func appendSheetProsesMasakPasteur(f *excelize.File, allSensors []models.SensorP
 		{"H", "suhu holding", 14},
 		{"I", "suhu heating", 14},
 		{"J", "flowrate", 14},
+		{"K", "valve divert", 14},
 	}
 
 	for _, h := range headers {
@@ -510,12 +516,12 @@ func appendSheetProsesMasakPasteur(f *excelize.File, allSensors []models.SensorP
 
 	if len(batches) == 0 {
 		f.SetCellValue(sheet2, "A4", "Tidak ada data proses masak pasteurisasi yang selesai pada periode ini")
-		f.MergeCell(sheet2, "A4", "J4")
+		f.MergeCell(sheet2, "A4", "K4")
 		emptyStyle, _ := f.NewStyle(&excelize.Style{
 			Font:      &excelize.Font{Italic: true, Color: "888888"},
 			Alignment: &excelize.Alignment{Horizontal: "center", Vertical: "center"},
 		})
-		f.SetCellStyle(sheet2, "A4", "J4", emptyStyle)
+		f.SetCellStyle(sheet2, "A4", "K4", emptyStyle)
 		f.SetRowHeight(sheet2, 4, 24)
 		return
 	}
@@ -556,7 +562,7 @@ func appendSheetProsesMasakPasteur(f *excelize.File, allSensors []models.SensorP
 			f.SetCellValue(sheet2, fmt.Sprintf("E%d", currentRow), batch.JamMulaiPasteur)
 			f.SetCellValue(sheet2, fmt.Sprintf("F%d", currentRow), batch.JamSelesaiPasteur)
 
-			for _, col := range []string{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"} {
+			for _, col := range []string{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"} {
 				cell := fmt.Sprintf("%s%d", col, currentRow)
 				f.SetCellStyle(sheet2, cell, cell, batchStyle)
 			}
@@ -568,12 +574,18 @@ func appendSheetProsesMasakPasteur(f *excelize.File, allSensors []models.SensorP
 				row := currentRow
 				wib := toWIBTime(s.Waktu)
 
+				valveDivert := "OFF"
+				if s.TimeDivert >= 1 {
+					valveDivert = "ON"
+				}
+
 				f.SetCellValue(sheet2, fmt.Sprintf("G%d", row), wib.Format("15:04:05"))
 				f.SetCellValue(sheet2, fmt.Sprintf("H%d", row), s.SuhuHolding)
 				f.SetCellValue(sheet2, fmt.Sprintf("I%d", row), s.SuhuHeating)
 				f.SetCellValue(sheet2, fmt.Sprintf("J%d", row), s.Flowrate)
+				f.SetCellValue(sheet2, fmt.Sprintf("K%d", row), valveDivert)
 
-				for _, col := range []string{"G", "H", "I", "J"} {
+				for _, col := range []string{"G", "H", "I", "J", "K"} {
 					cell := fmt.Sprintf("%s%d", col, row)
 					f.SetCellStyle(sheet2, cell, cell, sensorStyle)
 				}

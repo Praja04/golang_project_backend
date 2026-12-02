@@ -27,7 +27,7 @@ type SensorPasteurisasi struct {
 	BT1AM             float64   `json:"bt1_am" gorm:"column:BT1AM"`
 	VDAM              float64   `json:"vd_am" gorm:"column:VDAM"`
 	PCV1              float64   `json:"pcv1" gorm:"column:PCV1"`
-	TimeDivert        float64   `json:"time_divert" gorm:"column:Time_Divert"`
+	TimeDivert        float64   `json:"time_divert" gorm:"column:TimeDivert"`
 }
 
 // Custom table name
