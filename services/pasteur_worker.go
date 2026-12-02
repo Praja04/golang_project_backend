@@ -114,42 +114,19 @@ func CheckDivertTriggers(s *models.SensorPasteurisasi) (bool, []string, string) 
 	return CheckDivertTriggersWithLimits(s, minTemp, maxTemp, LimitFlowrateMax)
 }
 
-// CheckDivertTriggersWithLimits memeriksa apakah suatu data sensor memenuhi kriteria divert berdasarkan parameter ambang batas
+// CheckDivertTriggersWithLimits memeriksa status divert berdasarkan sinyal IO Valve Divert (CIO40.12 -> kolom TimeDivert: 1 = DIVERT, 0 = Normal)
 func CheckDivertTriggersWithLimits(s *models.SensorPasteurisasi, minTemp, maxTemp, maxFlowrate float64) (bool, []string, string) {
-	var triggers []string
-	var details []string
-
-	// 1. Suhu Heating Under (< minTemp) - hanya jika > 0 untuk menghindari sensor offline/unpowered
-	if s.SuhuHeating > 0 && s.SuhuHeating < minTemp {
-		triggers = append(triggers, "HEATING_UNDER")
-		details = append(details, fmt.Sprintf("Suhu Heating under: %.1f (min %.1f)", s.SuhuHeating, minTemp))
-	} else if s.SuhuHeating > maxTemp {
-		triggers = append(triggers, "HEATING_OVER")
-		details = append(details, fmt.Sprintf("Suhu Heating over: %.1f (max %.1f)", s.SuhuHeating, maxTemp))
+	if s.TimeDivert < 1 {
+		return false, nil, "Normal"
 	}
 
-	// 2. Suhu Holding Under (< minTemp) & Over (> maxTemp)
-	if s.SuhuHolding > 0 && s.SuhuHolding < minTemp {
-		triggers = append(triggers, "HOLDING_UNDER")
-		details = append(details, fmt.Sprintf("Suhu Holding under: %.1f (min %.1f)", s.SuhuHolding, minTemp))
-	} else if s.SuhuHolding > maxTemp {
-		triggers = append(triggers, "HOLDING_OVER")
-		details = append(details, fmt.Sprintf("Suhu Holding over: %.1f (max %.1f)", s.SuhuHolding, maxTemp))
-	}
+	triggers := []string{"VALVE_DIVERT"}
+	keterangan := fmt.Sprintf(
+		"Valve Divert Aktif (CIO40.12 = 1) | Heating: %.1f°C, Holding: %.1f°C, Flowrate: %.0f L/h",
+		s.SuhuHeating, s.SuhuHolding, s.Flowrate,
+	)
 
-	// 3. Flowrate Over (> maxFlowrate)
-	if s.Flowrate > maxFlowrate {
-		triggers = append(triggers, "FLOWRATE_OVER")
-		details = append(details, fmt.Sprintf("Flowrate over: %.0f (max %.0f)", s.Flowrate, maxFlowrate))
-	}
-
-	isDivert := len(triggers) > 0
-	keterangan := strings.Join(details, ", ")
-	if !isDivert {
-		keterangan = "Normal"
-	}
-
-	return isDivert, triggers, keterangan
+	return true, triggers, keterangan
 }
 
 // PasteurWorker mengelola background worker pemantauan divert realtime
